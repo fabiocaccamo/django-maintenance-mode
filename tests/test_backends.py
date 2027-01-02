@@ -164,6 +164,33 @@ class BackendsTestCase(MaintenanceModeTestCase):
             "maintenance_mode.backends.LocalFileBackend"
         )
 
+    def test_backend_cache_invalid_value_fallback(self):
+        self._reset_state()
+
+        settings.MAINTENANCE_MODE_STATE_BACKEND = (
+            "maintenance_mode.backends.CacheBackend"
+        )
+        backend = core.get_maintenance_mode_backend()
+
+        # invalid or non-string cached values (eg. written by other code
+        # sharing the same cache) must return the fallback value
+        # instead of raising an exception
+        settings.MAINTENANCE_MODE_STATE_BACKEND_FALLBACK_VALUE = False
+        for invalid_value in (True, 1, "garbage", "{invalid", None):
+            with patch("maintenance_mode.backends.cache") as mock_cache:
+                mock_cache.get.return_value = invalid_value
+                self.assertEqual(backend.get_value(), False)
+
+        settings.MAINTENANCE_MODE_STATE_BACKEND_FALLBACK_VALUE = True
+        with patch("maintenance_mode.backends.cache") as mock_cache:
+            mock_cache.get.return_value = True
+            self.assertEqual(backend.get_value(), True)
+
+        settings.MAINTENANCE_MODE_STATE_BACKEND_FALLBACK_VALUE = False
+        settings.MAINTENANCE_MODE_STATE_BACKEND = (
+            "maintenance_mode.backends.LocalFileBackend"
+        )
+
     def test_backend_cache_with_named_cache(self):
         self._reset_state()
 
