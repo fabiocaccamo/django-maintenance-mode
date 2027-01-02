@@ -154,6 +154,7 @@ class CacheBackend(AbstractStateBackend):
         cache = self.get_cache()
         try:
             value = cache.get("maintenance_mode", "0")
+            return self.from_str_to_state_value(value)
         except Exception as error:
             logger.warning(
                 "The following unexpected exception has been raised "
@@ -161,8 +162,6 @@ class CacheBackend(AbstractStateBackend):
                 f"\nException: {error}"
             )
             return settings.MAINTENANCE_MODE_STATE_BACKEND_FALLBACK_VALUE
-        value = self.from_str_to_state_value(value)
-        return value
 
     def set_value(self, value):
         value = self.from_state_to_str_value(value)
